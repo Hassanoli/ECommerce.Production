@@ -1,11 +1,11 @@
-﻿    using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace E.Commerce.Persistence.Data.Migrations
+namespace E.Commerce.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class ProductModuleTables : Migration
+    public partial class ProductModuleTables_V2 : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -59,8 +59,8 @@ namespace E.Commerce.Persistence.Data.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_Products_ProductTypes_BrandId",
-                        column: x => x.BrandId,
+                        name: "FK_Products_ProductTypes_TypeId",
+                        column: x => x.TypeId,
                         principalTable: "ProductTypes",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -70,6 +70,11 @@ namespace E.Commerce.Persistence.Data.Migrations
                 name: "IX_Products_BrandId",
                 table: "Products",
                 column: "BrandId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Products_TypeId",
+                table: "Products",
+                column: "TypeId");
         }
 
         /// <inheritdoc />
