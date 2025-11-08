@@ -1,4 +1,7 @@
+using E.Commerce.Domain.Contracts;
+using E.Commerce.Persistence.Data.DataSeed;
 using E.Commerce.Persistence.Data.DbContexts;
+using E.Commerce.WebApi.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -15,24 +18,31 @@ namespace E.Commerce.WebApi
             #region Add Services to Container
             // Add services to the container.
             builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+
+            // Swagger / OpenAPI
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
+            // DbContext Configuration
             builder.Services.AddDbContext<StoreDbContext>(options =>
             {
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
             });
 
-
+            // Data Seeding
+            builder.Services.AddScoped<IDataInitializer, DataInitializer>();
             #endregion
 
             #region Build App
             var app = builder.Build();
+
+            #region DataSeed - Apply Migration
+            app.MigrateDatabase()
+               .SeedDatabase();
+            #endregion
             #endregion
 
             #region Configure HTTP Request Pipeline
-            // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();

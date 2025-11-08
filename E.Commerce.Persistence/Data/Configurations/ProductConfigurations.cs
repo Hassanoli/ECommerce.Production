@@ -1,11 +1,6 @@
 ﻿using E.Commerce.Domain.Entities.ProductModule;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace E.Commerce.Persistence.Data.Configurations
 {
@@ -13,25 +8,25 @@ namespace E.Commerce.Persistence.Data.Configurations
     {
         public void Configure(EntityTypeBuilder<Product> builder)
         {
-            builder.Property(X => X.Name)
-                .HasMaxLength(100);
+            builder.Property(x => x.Name)
+                   .HasMaxLength(100);
 
-            builder.Property(X => X.Description)
-            .HasMaxLength(500);
+            builder.Property(x => x.Description)
+                   .HasMaxLength(500);
 
-            builder.Property(X => X.PictureUrl)
-            .HasMaxLength(200);
+            builder.Property(x => x.PictureUrl)
+                   .HasMaxLength(200);
 
-            builder.Property(X => X.Price)
-            .HasPrecision(18, 2);
+            builder.Property(x => x.Price)
+                   .HasPrecision(18, 2);
 
-            builder.HasOne(X => X.ProductBrand)
-            .WithMany()
-            .HasForeignKey(X => X.BrandId);
+            builder.HasOne(x => x.ProductBrand)
+                   .WithMany()
+                   .HasForeignKey(x => x.BrandId);
 
-            builder.HasOne(X => X.ProductType)
-            .WithMany()
-            .HasForeignKey(X => X.BrandId);
+            builder.HasOne(x => x.ProductType)
+                   .WithMany()
+                   .HasForeignKey(x => x.TypeId);
         }
     }
 }

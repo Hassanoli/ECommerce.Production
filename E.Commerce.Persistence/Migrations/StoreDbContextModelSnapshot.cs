@@ -3,19 +3,16 @@ using E.Commerce.Persistence.Data.DbContexts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace E.Commerce.Persistence.Data.Migrations
+namespace E.Commerce.Persistence.Migrations
 {
     [DbContext(typeof(StoreDbContext))]
-    [Migration("20251101221152_ProductModuleTables")]
-    partial class ProductModuleTables
+    partial class StoreDbContextModelSnapshot : ModelSnapshot
     {
-        /// <inheritdoc />
-        protected override void BuildTargetModel(ModelBuilder modelBuilder)
+        protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -60,6 +57,8 @@ namespace E.Commerce.Persistence.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BrandId");
+
+                    b.HasIndex("TypeId");
 
                     b.ToTable("Products");
                 });
@@ -108,7 +107,7 @@ namespace E.Commerce.Persistence.Data.Migrations
 
                     b.HasOne("E.Commerce.Domain.Entities.ProductModule.ProductType", "ProductType")
                         .WithMany()
-                        .HasForeignKey("BrandId")
+                        .HasForeignKey("TypeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
