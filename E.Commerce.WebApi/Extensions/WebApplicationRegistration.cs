@@ -2,31 +2,30 @@
 using E.Commerce.Persistence.Data.DbContexts;
 using Microsoft.EntityFrameworkCore;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 
 namespace E.Commerce.WebApi.Extensions
 {
     public static class WebApplicationRegistration
     {
         #region Migrate Database
-        public static WebApplication MigrateDatabase(this WebApplication app)
+        public static async Task<WebApplication> MigrateDatabaseAsync(this WebApplication app)
         {
-            using var scope = app.Services.CreateScope();
+           await using var scope = app.Services.CreateAsyncScope();
             var DbContextService = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
-
-            if (DbContextService.Database.GetPendingMigrations().Any())
-                DbContextService.Database.Migrate();
-
+            var PendingMigrations = await DbContextService.Database.GetPendingMigrationsAsync();
+            if (PendingMigrations.Any())
+               await DbContextService.Database.MigrateAsync();
             return app;
         }
         #endregion
 
         #region Seed Database
-        public static WebApplication SeedDatabase(this WebApplication app)
+        public static async Task<WebApplication> SeedDatabaseAsync(this WebApplication app)
         {
-            using var scope = app.Services.CreateScope();
+            await using var scope = app.Services.CreateAsyncScope();
             var DataInitializerService = scope.ServiceProvider.GetRequiredService<IDataInitializer>();
-
-            DataInitializerService.Initialize();
+          await  DataInitializerService.InitializeAsync();
 
             return app;
         }

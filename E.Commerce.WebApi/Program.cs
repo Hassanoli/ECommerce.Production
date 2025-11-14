@@ -1,15 +1,20 @@
 using E.Commerce.Domain.Contracts;
 using E.Commerce.Persistence.Data.DataSeed;
 using E.Commerce.Persistence.Data.DbContexts;
+using E.Commerce.Persistence.Repositories;
+using E.Commerce.Services;
+using E.Commerce.Services.Abstraction;
+using E.Commerce.Services.MappingProfiles;
 using E.Commerce.WebApi.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Threading.Tasks;
 
 namespace E.Commerce.WebApi
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             #region Create Builder
             var builder = WebApplication.CreateBuilder(args);
@@ -31,14 +36,20 @@ namespace E.Commerce.WebApi
 
             // Data Seeding
             builder.Services.AddScoped<IDataInitializer, DataInitializer>();
+            builder.Services.AddScoped<IUnitOfWork , UnitOfWork>();
+            //builder.Services.AddAutoMapper(X=> X.AddProfile<ProductProfile>());
+            //builder.Services.AddAutoMapper(X => X.LicenseKey = "", typeof(ProductProfile).Assembly);
+            builder.Services.AddAutoMapper(typeof(ServiceAssemblyReference).Assembly);
+            builder.Services.AddScoped<IProductService,ProductService>();
+            builder.Services.AddTransient<ProductPictureUrlResolver>();
             #endregion
 
             #region Build App
             var app = builder.Build();
 
             #region DataSeed - Apply Migration
-            app.MigrateDatabase()
-               .SeedDatabase();
+           await app.MigrateDatabaseAsync();
+           await app.SeedDatabaseAsync();
             #endregion
             #endregion
 
@@ -53,11 +64,13 @@ namespace E.Commerce.WebApi
 
             app.UseAuthorization();
 
+            app.UseStaticFiles();
+
             app.MapControllers();
             #endregion
 
             #region Run App
-            app.Run();
+            await app.RunAsync();
             #endregion
         }
     }
