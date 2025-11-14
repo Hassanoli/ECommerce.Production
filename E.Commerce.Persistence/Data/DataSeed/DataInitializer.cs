@@ -26,41 +26,41 @@ namespace E.Commerce.Persistence.Data.DataSeed
         #endregion
 
         #region Initialize Method
-        public void Initialize()
+        public async Task InitializeAsync()
         {
             Console.WriteLine("Seeding Brands...");
 
             try
             {
-                var HasProducts = _dbContext.Products.Any();
-                var HasBrands = _dbContext.ProductBrands.Any();
-                var HasTypes = _dbContext.ProductTypes.Any();
+                var HasProducts = await _dbContext.Products.AnyAsync();
+                var HasBrands = await _dbContext.ProductBrands.AnyAsync();
+                var HasTypes = await _dbContext.ProductTypes.AnyAsync();
 
                 if (HasBrands && HasProducts && HasTypes)
                     return;
 
                 if (!HasBrands)
                 {
-                    SeedDataFromJson<ProductBrand, int>("brands.json", _dbContext.ProductBrands);
+                    await SeedDataFromJsonAsync<ProductBrand, int>("brands.json", _dbContext.ProductBrands);
                     Console.WriteLine("Seeding Brands...");
 
                 }
 
                 if (!HasTypes)
                 {
-                    SeedDataFromJson<ProductType, int>("types.json", _dbContext.ProductTypes);
+                    await SeedDataFromJsonAsync<ProductType, int>("types.json", _dbContext.ProductTypes);
                     Console.WriteLine("Seeding Types...");
 
                 }
 
                 if (!HasProducts)
                 {
-                    SeedDataFromJson<Product, int>("products.json", _dbContext.Products);
+                  await  SeedDataFromJsonAsync<Product, int>("products.json", _dbContext.Products);
                     Console.WriteLine("Seeding Products...");
 
                 }
 
-                _dbContext.SaveChanges();
+                await _dbContext.SaveChangesAsync();
             }
             catch (Exception ex)
             {
@@ -100,7 +100,7 @@ namespace E.Commerce.Persistence.Data.DataSeed
         //    }
         //}
 
-        private void SeedDataFromJson<T, TKey>(string FileName, DbSet<T> dbSet) where T : BaseEntity<TKey>
+        private async Task SeedDataFromJsonAsync<T, TKey>(string FileName, DbSet<T> dbSet) where T : BaseEntity<TKey>
         {
             var root = Directory.GetCurrentDirectory();
             var filePath = Path.Combine(root, @"..\E.Commerce.Persistence\Data\DataSeed\JSONFiles\", FileName);
@@ -113,14 +113,14 @@ namespace E.Commerce.Persistence.Data.DataSeed
             {
                 using var dataStreams = File.OpenRead(filePath);
 
-                var data = JsonSerializer.Deserialize<List<T>>(dataStreams, new JsonSerializerOptions
+                var data = await JsonSerializer.DeserializeAsync<List<T>>(dataStreams, new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true
                 });
 
                 if (data is not null)
                 {
-                    dbSet.AddRange(data);
+                    await dbSet.AddRangeAsync(data);
                 }
             }
             catch (Exception ex)

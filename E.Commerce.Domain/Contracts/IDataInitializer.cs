@@ -8,6 +8,6 @@ namespace E.Commerce.Domain.Contracts
 {
     public interface IDataInitializer
     {
-        void Initialize();
+        Task InitializeAsync();
     }
 }

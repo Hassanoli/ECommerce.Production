@@ -8,6 +8,6 @@ namespace E.Commerce.Domain.Entities.ProductModule
 {
     public class ProductBrand : BaseEntity<int>
     {
-        public string name { get; set; } = default!;
+        public string Name { get; set; } = default!;
     }
 }
