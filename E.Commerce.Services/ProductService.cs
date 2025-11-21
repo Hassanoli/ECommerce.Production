@@ -2,49 +2,100 @@
 using E.Commerce.Domain.Contracts;
 using E.Commerce.Domain.Entities.ProductModule;
 using E.Commerce.Services.Abstraction;
+using E.Commerce.Services.Specifications;
+using E.Commerce.Shared;
 using E.Commerce.Shared.DTOs;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace E.Commerce.Services
 {
     public class ProductService : IProductService
     {
+        #region Fields
+
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
 
-        public ProductService(IUnitOfWork unitOfWork , IMapper mapper)
+        #endregion
+
+        #region Constructor
+
+        public ProductService(IUnitOfWork unitOfWork, IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
         }
+
+        #endregion
+
+        #region Get All Brands
+
         public async Task<IEnumerable<BrandDTO>> GetAllBrandsAsync()
         {
-         var Brands = await _unitOfWork.GetRepository<ProductBrand ,int>().GetAllAsync();
-            // ProductBrand => BrandDTO {Automatic Mapping}
-            return _mapper.Map<IEnumerable<BrandDTO>>(Brands);
+            var brands = await _unitOfWork
+                .GetRepository<ProductBrand, int>()
+                .GetAllAsync();
 
+            return _mapper.Map<IEnumerable<BrandDTO>>(brands);
         }
 
-        public async Task<IEnumerable<ProductDTO>> GetAllProductsAsync()
+        #endregion
+
+        #region Get All Products (With Pagination + Specifications)
+
+        public async Task<PaginatedResult<ProductDTO>> GetAllProductsAsync(ProductQueryParams queryParams)
         {
-          var products = await _unitOfWork.GetRepository<Product , int>().GetAllAsync();
-           return _mapper.Map<IEnumerable<ProductDTO>>(products);
+            var Repo = _unitOfWork.GetRepository<Product, int>();
+
+            var spec = new ProductWithTypeAndBrandSpecification(queryParams);
+
+            var products = await Repo
+                .GetAllAsync(spec);
+
+            var mappedProducts = _mapper.Map<IEnumerable<ProductDTO>>(products);
+            var countOfReturnedData = mappedProducts.Count();
+
+            var countSpec = new ProductCountSpecification(queryParams);
+            var totalCount = await Repo
+                .CountAsync(countSpec);
+
+            return new PaginatedResult<ProductDTO>(
+                queryParams.PageIndex,
+                countOfReturnedData,
+                totalCount,
+                mappedProducts
+            );
         }
+
+        #endregion
+
+        #region Get All Types
 
         public async Task<IEnumerable<TypeDTO>> GetAllTypesAsync()
         {
-           var Types = await _unitOfWork.GetRepository<ProductType , int>().GetAllAsync();
-            return _mapper.Map<IEnumerable<TypeDTO>>(Types);
+            var types = await _unitOfWork
+                .GetRepository<ProductType, int>()
+                .GetAllAsync();
+
+            return _mapper.Map<IEnumerable<TypeDTO>>(types);
         }
+
+        #endregion
+
+        #region Get Product by ID (With Specification)
 
         public async Task<ProductDTO> GetProductByIdAsync(int id)
         {
-          var Product = await _unitOfWork.GetRepository<Product , int>().GetByIdAsync(id);
-            return _mapper.Map<ProductDTO>(Product);
+            var spec = new ProductWithTypeAndBrandSpecification(id);
+
+            var product = await _unitOfWork
+                .GetRepository<Product, int>()
+                .GetByIdAsync(spec);
+
+            return _mapper.Map<ProductDTO>(product);
         }
+
+        #endregion
     }
 }
