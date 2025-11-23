@@ -4,7 +4,7 @@ using E.Commerce.Domain.Entities.ProductModule;
 using E.Commerce.Services.Abstraction;
 using E.Commerce.Services.Specifications;
 using E.Commerce.Shared;
-using E.Commerce.Shared.DTOs;
+using E.Commerce.Shared.DTOs.ProducDTOs;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 

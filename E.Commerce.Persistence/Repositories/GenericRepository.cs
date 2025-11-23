@@ -50,9 +50,9 @@ namespace E.Commerce.Persistence.Repositories
 
 
         #region GetAll_NoParameters
-        public Task<IEnumerable<Tentity>> GetAllAsync()
+        public async Task<IEnumerable<Tentity>> GetAllAsync()
         {
-            throw new NotImplementedException();
+            return await _dbContext.Set<Tentity>().ToListAsync();
         }
         #endregion
 
