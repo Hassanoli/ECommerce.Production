@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using E.Commerce.Domain.Entities.ProductModule;
-using E.Commerce.Shared.DTOs;
+using E.Commerce.Shared.DTOs.ProducDTOs;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;

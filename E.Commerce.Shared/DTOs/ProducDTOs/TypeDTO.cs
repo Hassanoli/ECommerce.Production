@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace E.Commerce.Shared.DTOs
+namespace E.Commerce.Shared.DTOs.ProducDTOs
 {
-    public class BrandDTO
+    public class TypeDTO
     {
         public int Id { get; set; }
         public string Name { get; set; } = default !;

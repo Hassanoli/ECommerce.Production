@@ -1,6 +1,6 @@
 ﻿using E.Commerce.Services.Abstraction;
 using E.Commerce.Shared;
-using E.Commerce.Shared.DTOs;
+using E.Commerce.Shared.DTOs.ProducDTOs;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;

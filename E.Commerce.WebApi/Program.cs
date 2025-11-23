@@ -8,6 +8,7 @@ using E.Commerce.Services.MappingProfiles;
 using E.Commerce.WebApi.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 using System.Threading.Tasks;
 
 namespace E.Commerce.WebApi
@@ -42,6 +43,14 @@ namespace E.Commerce.WebApi
             builder.Services.AddAutoMapper(typeof(ServiceAssemblyReference).Assembly);
             builder.Services.AddScoped<IProductService,ProductService>();
             builder.Services.AddTransient<ProductPictureUrlResolver>();
+            builder.Services.AddSingleton<IConnectionMultiplexer>(Sp =>
+            {
+                return ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("RedisConnection")!);
+            });
+
+            builder.Services.AddScoped<IBasketRepository, BasketRepository>();
+            builder.Services.AddScoped<IBasketService, BasketService>();
+
             #endregion
 
             #region Build App
