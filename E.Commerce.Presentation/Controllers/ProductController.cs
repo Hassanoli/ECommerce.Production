@@ -1,6 +1,8 @@
-﻿using E.Commerce.Services.Abstraction;
+﻿using E.Commerce.Presentation.Attributes;
+using E.Commerce.Services.Abstraction;
 using E.Commerce.Shared;
 using E.Commerce.Shared.DTOs.ProducDTOs;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -12,10 +14,12 @@ namespace E.Commerce.Presentation.Controllers
     public class ProductController : ControllerBase
     {
         #region Fields
+        // Product service dependency
         private readonly IProductService _productService;
         #endregion
 
         #region Constructor
+        // Inject product service via constructor
         public ProductController(IProductService productService)
         {
             _productService = productService;
@@ -24,11 +28,12 @@ namespace E.Commerce.Presentation.Controllers
 
         #region Get All Products
         /// <summary>
-        /// Get all products
+        /// Retrieve all products with pagination, filtering, and sorting
         /// GET: BaseUrl/api/Products
         /// </summary>
         [HttpGet]
-        public async Task<ActionResult<PaginatedResult<ProductDTO>>> GetProducts([FromQuery]ProductQueryParams queryParams) 
+        [RedisCache(5)] // 5 minutes caching
+        public async Task<ActionResult<PaginatedResult<ProductDTO>>> GetProducts([FromQuery] ProductQueryParams queryParams)
         {
             var products = await _productService.GetAllProductsAsync(queryParams);
             return Ok(products);
@@ -37,20 +42,60 @@ namespace E.Commerce.Presentation.Controllers
 
         #region Get Product By Id
         /// <summary>
-        /// Get product by ID
+        /// Retrieve a product by its ID
         /// GET: BaseUrl/api/Products/{id}
         /// </summary>
         [HttpGet("{id}")]
         public async Task<ActionResult<ProductDTO>> GetProduct(int id)
         {
+            #region Bad Logic For Exception Handler 
+            /*
+            try
+            {
+                var product = await _productService.GetProductByIdAsync(id);
+                if (product == null) return NotFound("Product Not Found");
+                return Ok(product);
+            }
+            catch (Exception ex)
+            {
+                switch (ex)
+                {
+                    case ArgumentException:
+                        return BadRequest(ex.Message);
+                    case InvalidOperationException:
+                        return BadRequest("Invalid Operation");
+                    case OutOfMemoryException:
+                        return StatusCode(503, "Server is out of memory");
+                    default:
+                        return StatusCode(500, "Internal Server Error");
+                }
+            }
+            */
+            #endregion
+
+            //throw new Exception();
             var product = await _productService.GetProductByIdAsync(id);
+            #region Wrong Location To Handle 
+            /*
+            if (product is null)
+            {
+                return NotFound(new ProblemDetails()
+                {
+                    Title = "Product Not Found",
+                    Detail = $"Product With Id {id} Not Found",
+                    Status = StatusCodes.Status404NotFound
+                });
+            } 
+            */
+            #endregion
             return Ok(product);
+
         }
         #endregion
 
         #region Get All Brands
         /// <summary>
-        /// Get all product brands
+        /// Retrieve all product brands
         /// GET: BaseUrl/api/Products/Brands
         /// </summary>
         [HttpGet("brands")]
@@ -63,7 +108,7 @@ namespace E.Commerce.Presentation.Controllers
 
         #region Get All Types
         /// <summary>
-        /// Get all product types
+        /// Retrieve all product types
         /// GET: BaseUrl/api/Products/Types
         /// </summary>
         [HttpGet("types")]

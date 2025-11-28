@@ -2,6 +2,7 @@
 using E.Commerce.Domain.Contracts;
 using E.Commerce.Domain.Entities.ProductModule;
 using E.Commerce.Services.Abstraction;
+using E.Commerce.Services.Exceptions;
 using E.Commerce.Services.Specifications;
 using E.Commerce.Shared;
 using E.Commerce.Shared.DTOs.ProducDTOs;
@@ -92,7 +93,8 @@ namespace E.Commerce.Services
             var product = await _unitOfWork
                 .GetRepository<Product, int>()
                 .GetByIdAsync(spec);
-
+            if (product == null)
+                throw new ProductNotFoundException(id);
             return _mapper.Map<ProductDTO>(product);
         }
 
