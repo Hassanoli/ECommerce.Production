@@ -5,6 +5,7 @@ using E.Commerce.Services.Abstraction;
 using E.Commerce.Services.Exceptions;
 using E.Commerce.Services.Specifications;
 using E.Commerce.Shared;
+using E.Commerce.Shared.CommonResult;
 using E.Commerce.Shared.DTOs.ProducDTOs;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -86,7 +87,7 @@ namespace E.Commerce.Services
 
         #region Get Product by ID (With Specification)
 
-        public async Task<ProductDTO> GetProductByIdAsync(int id)
+        public async Task<Result<ProductDTO>> GetProductByIdAsync(int id)
         {
             var spec = new ProductWithTypeAndBrandSpecification(id);
 
@@ -94,8 +95,10 @@ namespace E.Commerce.Services
                 .GetRepository<Product, int>()
                 .GetByIdAsync(spec);
             if (product == null)
-                throw new ProductNotFoundException(id);
+                return Error.NotFound("Product.NotFound" , $"Product With Id {id} Is Not Found");
+
             return _mapper.Map<ProductDTO>(product);
+
         }
 
         #endregion

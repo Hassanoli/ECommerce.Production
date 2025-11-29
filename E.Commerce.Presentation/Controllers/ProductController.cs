@@ -9,9 +9,7 @@ using System.Threading.Tasks;
 
 namespace E.Commerce.Presentation.Controllers
 {
-    [ApiController]
-    [Route("api/[Controller]")]
-    public class ProductController : ControllerBase
+    public class ProductController : ApiBaseController
     {
         #region Fields
         // Product service dependency
@@ -88,7 +86,7 @@ namespace E.Commerce.Presentation.Controllers
             } 
             */
             #endregion
-            return Ok(product);
+            return HandleResult<ProductDTO>(product);
 
         }
         #endregion

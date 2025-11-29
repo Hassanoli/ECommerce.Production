@@ -1,4 +1,5 @@
 ﻿using E.Commerce.Shared;
+using E.Commerce.Shared.CommonResult;
 using E.Commerce.Shared.DTOs.ProducDTOs;
 using System;
 using System.Collections;
@@ -11,15 +12,28 @@ namespace E.Commerce.Services.Abstraction
 {
     public interface IProductService
     {
-        //Get All Products Return IEnumerable Of Products Data Which Will be {Id , Name, Description , PictureUrl , Price , ProductBrand, ProductType} 
+        #region Products
+
+        // Get all products. Returns IEnumerable of ProductDTO with {Id, Name, Description, PictureUrl, Price, ProductBrand, ProductType}
         Task<PaginatedResult<ProductDTO>> GetAllProductsAsync(ProductQueryParams queryParams);
-        //Get Product By Id Return Product Data Which Will be {Id , Name, Description , PictureUrl , Price , ProductBrand, ProductType}  
-        Task<ProductDTO> GetProductByIdAsync(int id);
-        //Get All Brands Return IEnumerable Of Brands Data Which Will be {Id , Name}
+
+        // Get product by Id. Returns ProductDTO with {Id, Name, Description, PictureUrl, Price, ProductBrand, ProductType}
+        Task<Result<ProductDTO>> GetProductByIdAsync(int id);
+
+        #endregion
+
+        #region Brands
+
+        // Get all brands. Returns IEnumerable of BrandDTO with {Id, Name}
         Task<IEnumerable<BrandDTO>> GetAllBrandsAsync();
-        //Get All Types Return IEnumerable Of Types Data Which Will be {Id , Name}
+
+        #endregion
+
+        #region Types
+
+        // Get all types. Returns IEnumerable of TypeDTO with {Id, Name}
         Task<IEnumerable<TypeDTO>> GetAllTypesAsync();
+
+        #endregion
     }
-
 }
-
