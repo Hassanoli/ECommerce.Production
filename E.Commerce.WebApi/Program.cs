@@ -1,6 +1,9 @@
 using E.Commerce.Domain.Contracts;
+using E.Commerce.Domain.Entities.IdentityModule;
 using E.Commerce.Persistence.Data.DataSeed;
 using E.Commerce.Persistence.Data.DbContexts;
+using E.Commerce.Persistence.IdentityData.DataSeed;
+using E.Commerce.Persistence.IdentityData.DbContext;
 using E.Commerce.Persistence.Repositories;
 using E.Commerce.Services;
 using E.Commerce.Services.Abstraction;
@@ -8,6 +11,7 @@ using E.Commerce.Services.MappingProfiles;
 using E.Commerce.WebApi.CustomMiddlewares;
 using E.Commerce.WebApi.Extensions;
 using E.Commerce.WebApi.Factories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -21,115 +25,112 @@ namespace E.Commerce.WebApi
         public static async Task Main(string[] args)
         {
             #region Builder Initialization
-            // Create the WebApplication builder
             var builder = WebApplication.CreateBuilder(args);
             #endregion
 
             #region Register Services
-            // Add MVC Controllers
-            builder.Services.AddControllers();
 
-            // Swagger / OpenAPI setup
+            #region MVC & Swagger
+            builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
+            #endregion
 
-            // Configure SQL Server DbContext
+            #region Store DbContext
             builder.Services.AddDbContext<StoreDbContext>(options =>
             {
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
             });
+            #endregion
 
-            // Register Data Initialization & UnitOfWork
-            builder.Services.AddScoped<IDataInitializer, DataInitializer>();
+            #region Data Initializers & UnitOfWork
+            builder.Services.AddKeyedScoped<IDataInitializer, DataInitializer>("Default");
+            builder.Services.AddKeyedScoped<IDataInitializer, IdentityDataInitializer>("Identity");
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            #endregion
 
-            // AutoMapper registration
+            #region AutoMapper
             builder.Services.AddAutoMapper(typeof(ServiceAssemblyReference).Assembly);
+            #endregion
 
-            // Product services
+            #region Product Services
             builder.Services.AddScoped<IProductService, ProductService>();
             builder.Services.AddTransient<ProductPictureUrlResolver>();
+            #endregion
 
-            // Redis connection
+            #region Redis
             builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
                 ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("RedisConnection")!)
             );
+            #endregion
 
-            // Basket repository and service
+            #region Basket Services
             builder.Services.AddScoped<IBasketRepository, BasketRepository>();
             builder.Services.AddScoped<IBasketService, BasketService>();
+            #endregion
 
-            // Cahce repository and service
+            #region Cache Services
             builder.Services.AddScoped<ICahceRepository, CahceRepository>();
             builder.Services.AddScoped<ICacheService, CacheService>();
+            #endregion
 
-            // Handle Valdiations 
+            #region Validation Response Factory
             builder.Services.Configure<ApiBehaviorOptions>(options =>
             {
                 options.InvalidModelStateResponseFactory = ApiResponseFactory.GenerateApiValidationResponse;
             });
-           
+            #endregion
+
+            #region Identity DbContext
+            builder.Services.AddDbContext<StoreIdentityDbContext>(options =>
+            {
+                options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityConnection"));
+            });
+            builder.Services.AddScoped<IAuthenticationService , AuthenticationService>(); 
+            #endregion
+
+            #region Identity Core
+            builder.Services.AddIdentityCore<ApplicationUser>()
+                .AddRoles<IdentityRole>()
+                .AddEntityFrameworkStores<StoreIdentityDbContext>();
+            #endregion
+
             #endregion
 
             #region Build Application
-            // Build application
             var app = builder.Build();
 
-            // Apply migrations and seed database
+            #region Apply Migrations & Seed Data
             await app.MigrateDatabaseAsync();
+            await app.MigrateIdentityDatabaseAsync();
             await app.SeedDatabaseAsync();
+            await app.SeedIdentityDatabaseAsync();
+            #endregion
+
             #endregion
 
             #region Configure Pipeline
-            // Enable Swagger only in Development environment
 
-            // Custom Middleware for Exception Handling
-            #region Bd Logic For Exception handler
-            /*
-            app.Use(async (context, Next) =>
-                {
-                    try
-                    {
-                        await Next.Invoke();
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine(ex.Message);
-                        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                        await context.Response.WriteAsJsonAsync(new
-                        {
-                            StatusCode = StatusCodes.Status500InternalServerError,
-                            Error = $"An UnExpected Error Occured : {ex.Message}"
-                        });
-                    }
-                }); 
-            */
+            #region Exception Handling Middleware
+            app.UseMiddleware<ExceptionHandlerMiddleware>();
             #endregion
 
-            app.UseMiddleware<ExceptionHandlerMiddleware>();
-
-
+            #region Swagger Config
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
+            #endregion
 
-            // Enforce HTTPS
             app.UseHttpsRedirection();
-
-            // Authorization middleware
             app.UseAuthorization();
-
-            // Enable static files (images, etc.)
             app.UseStaticFiles();
-
-            // Map controller endpoints
             app.MapControllers();
+
             #endregion
 
             #region Run Application
-            // Run the application
             await app.RunAsync();
             #endregion
         }
