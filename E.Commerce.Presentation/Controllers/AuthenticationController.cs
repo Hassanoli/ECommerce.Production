@@ -1,11 +1,8 @@
 ﻿using E.Commerce.Services.Abstraction;
 using E.Commerce.Shared.DTOs.IdentityDTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Security.Claims;
 
 namespace E.Commerce.Presentation.Controllers
 {
@@ -13,30 +10,78 @@ namespace E.Commerce.Presentation.Controllers
     [ApiController]
     public class AuthenticationController : ApiBaseController
     {
+        #region Fields
+
         private readonly IAuthenticationService _authenticationService;
 
-        public AuthenticationController(IAuthenticationService authenticationService)
+        #endregion
+
+        #region Constructor
+
+        public AuthenticationController(
+            IAuthenticationService authenticationService)
         {
             _authenticationService = authenticationService;
         }
 
-        //Login
-        // Post : BaseUrl/api/Authentication/Login
+        #endregion
+
+        #region Login
+
         [HttpPost("Login")]
-        public async Task<ActionResult<UserDTO>> Login(LoginDTO loginDTO)
+        [AllowAnonymous]
+        public async Task<ActionResult<UserDTO>> Login(
+            LoginDTO loginDTO)
         {
-            var Reuslt = await _authenticationService.LoignAsync(loginDTO);
-            return HandleResult(Reuslt);
+            var result =
+                await _authenticationService.LoignAsync(loginDTO);
+
+            return HandleResult(result);
         }
-        //Register
-        // Post : BaseUrl/api/Authentication/Register
+
+        #endregion
+
+        #region Register
 
         [HttpPost("Register")]
-        public async Task<ActionResult<UserDTO>> Register(RegisterDTO registerDTO)
+        [AllowAnonymous]
+        public async Task<ActionResult<UserDTO>> Register(
+            RegisterDTO registerDTO)
         {
-            var Reuslt = await _authenticationService.RegisterAsync(registerDTO);
-            return HandleResult(Reuslt);
+            var result =
+                await _authenticationService.RegisterAsync(registerDTO);
+
+            return HandleResult(result);
         }
 
+        #endregion
+
+        #region Email Validation
+
+        [HttpGet("emailExists")]
+        [AllowAnonymous]
+        public async Task<ActionResult<bool>> CheckEmail(
+            string email)
+        {
+            var result =
+                await _authenticationService.CheckEmailAsync(email);
+
+            return Ok(result);
+        }
+
+        #endregion
+
+        #region Current User
+
+        [Authorize]
+        [HttpGet("CurrentUser")]
+        public async Task<ActionResult<UserDTO>> GetCurrentUser()
+        {
+            var email = User.FindFirstValue(ClaimTypes.Email);
+            var result = await _authenticationService.GetUserByEmailAsync(email!);
+            return HandleResult(result);
+        }
+
+        #endregion
     }
 }

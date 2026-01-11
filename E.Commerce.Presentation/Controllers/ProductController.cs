@@ -2,6 +2,7 @@
 using E.Commerce.Services.Abstraction;
 using E.Commerce.Shared;
 using E.Commerce.Shared.DTOs.ProducDTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
@@ -29,6 +30,7 @@ namespace E.Commerce.Presentation.Controllers
         /// Retrieve all products with pagination, filtering, and sorting
         /// GET: BaseUrl/api/Products
         /// </summary>
+        [Authorize]
         [HttpGet]
         [RedisCache(5)] // 5 minutes caching
         public async Task<ActionResult<PaginatedResult<ProductDTO>>> GetProducts([FromQuery] ProductQueryParams queryParams)

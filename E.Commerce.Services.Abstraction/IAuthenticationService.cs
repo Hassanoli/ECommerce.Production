@@ -17,5 +17,9 @@ namespace E.Commerce.Services.Abstraction
         // Register
         //Email,Password , UserName , DisplayName ,PhoneNumber  => Token , DisplayName , Email
         Task<Result<UserDTO>> RegisterAsync(RegisterDTO registerDTO);
+
+        Task<bool> CheckEmailAsync(string Email);
+
+        Task<Result<UserDTO>> GetUserByEmailAsync(string Email);
     }
 }

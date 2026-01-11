@@ -3,49 +3,165 @@ using E.Commerce.Services.Abstraction;
 using E.Commerce.Shared.CommonResult;
 using E.Commerce.Shared.DTOs.IdentityDTOs;
 using Microsoft.AspNetCore.Identity;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace E.Commerce.Services
 {
     public class AuthenticationService : IAuthenticationService
     {
-        private readonly UserManager<ApplicationUser> _userManager;
+        #region Fields
 
-        public AuthenticationService(UserManager<ApplicationUser> userManager)
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IConfiguration _configuration;
+
+        #endregion
+
+        #region Constructor
+
+        public AuthenticationService(
+            UserManager<ApplicationUser> userManager,
+            IConfiguration configuration)
         {
             _userManager = userManager;
+            _configuration = configuration;
         }
+
+        #endregion
+
+        #region Email Operations
+
+        public async Task<bool> CheckEmailAsync(string email)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+            return user != null;
+        }
+
+        #endregion
+
+        #region User Retrieval
+
+        public async Task<Result<UserDTO>> GetUserByEmailAsync(string email)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user == null)
+                return Error.NotFound("User.NotFound",$"No User With Email {email} was Found");
+            return new UserDTO (user.Email!, user.DisplayName, await CreateTokenAsync(user));
+        }
+
+        #endregion
+
+        #region Login
+
         public async Task<Result<UserDTO>> LoignAsync(LoginDTO loginDTO)
         {
-            var User = await _userManager.FindByEmailAsync(loginDTO.Email);
-            if (User == null)
+            var user = await _userManager.FindByEmailAsync(loginDTO.Email);
+
+            if (user is null)
                 return Error.InvalidCredentials("User.InvalidCrendentials");
-            var IsPasswordValid = await _userManager.CheckPasswordAsync(User, loginDTO.Password);
-            if (!IsPasswordValid)
+
+            var isPasswordValid =
+                await _userManager.CheckPasswordAsync(user, loginDTO.Password);
+
+            if (!isPasswordValid)
                 return Error.InvalidCredentials("User.InvalidCrendentials");
-            return new UserDTO(User.Email, User.DisplayName, "Token");
+
+            var token = await CreateTokenAsync(user);
+
+            return new UserDTO(
+                user.Email!,
+                user.DisplayName,
+                token
+            );
         }
+
+        #endregion
+
+        #region Registration
 
         public async Task<Result<UserDTO>> RegisterAsync(RegisterDTO registerDTO)
         {
-            var User = new ApplicationUser()
+            var user = new ApplicationUser
             {
                 Email = registerDTO.Email,
                 DisplayName = registerDTO.DisplayName,
                 PhoneNumber = registerDTO.PhoneNumber,
-                UserName = registerDTO.UserName,
+                UserName = registerDTO.UserName
             };
-            var IdentityResult = await _userManager.CreateAsync(User, registerDTO.Password);
 
-            if (IdentityResult.Succeeded)
-                return new UserDTO(User.Email, User.DisplayName, "Token");
+            var identityResult =
+                await _userManager.CreateAsync(user, registerDTO.Password);
 
-            return IdentityResult.Errors.Select(E => Error.Validation(E.Code, E.Description)).ToList();
+            if (!identityResult.Succeeded)
+            {
+                return identityResult.Errors
+                    .Select(e => Error.Validation(e.Code, e.Description))
+                    .ToList();
+            }
 
+            var token = await CreateTokenAsync(user);
+
+            return new UserDTO(
+                user.Email!,
+                user.DisplayName,
+                token
+            );
         }
+
+        #endregion
+
+        #region JWT Token
+
+        private async Task<string> CreateTokenAsync(ApplicationUser user)
+        {
+            #region Claims
+
+            var claims = new List<Claim>
+            {
+                new Claim(JwtRegisteredClaimNames.Email, user.Email!),
+                new Claim(JwtRegisteredClaimNames.Name, user.UserName!)
+            };
+
+            var roles = await _userManager.GetRolesAsync(user);
+            foreach (var role in roles)
+                claims.Add(new Claim(ClaimTypes.Role, role));
+
+            #endregion
+
+            #region Signing Credentials
+
+            var securityKey =
+                new SymmetricSecurityKey(
+                    Encoding.UTF8.GetBytes(
+                        _configuration["JWTOptions:SecuirtyKey"]!
+                    ));
+
+            var signingCredentials =
+                new SigningCredentials(
+                    securityKey,
+                    SecurityAlgorithms.HmacSha256
+                );
+
+            #endregion
+
+            #region Token Creation
+
+            var token = new JwtSecurityToken(
+                issuer: _configuration["JWTOptions:Issuer"],
+                audience: _configuration["JWTOptions:Audience"],
+                claims: claims,
+                expires: DateTime.Now.AddHours(1),
+                signingCredentials: signingCredentials
+            );
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+
+            #endregion
+        }
+
+        #endregion
     }
 }
