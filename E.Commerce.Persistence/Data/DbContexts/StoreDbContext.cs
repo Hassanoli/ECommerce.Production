@@ -25,13 +25,8 @@ namespace E.Commerce.Persistence.Data.DbContexts
 
         #region Dbsets
         public DbSet<Product> Products { get; set; }
-
         public DbSet<ProductBrand> ProductBrands { get; set; }
-
         public DbSet<ProductType> ProductTypes { get; set; }
-
-
-
         #endregion
     }
 }
