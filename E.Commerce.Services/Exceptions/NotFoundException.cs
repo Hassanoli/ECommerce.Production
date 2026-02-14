@@ -15,6 +15,11 @@ namespace E.Commerce.Services.Exceptions
     public sealed class BasketNotFoundException (string id) : NotFoundException($"Basket With Id {id} Is Not Found")
     {
     }
+    public sealed class DeliveryMethodNotFoundException(int id)
+     : NotFoundException($"Delivery Method With Id {id} Is Not Found")
+    {
+    }
+
 
 
 }

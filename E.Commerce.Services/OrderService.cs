@@ -50,6 +50,14 @@ namespace E.Commerce.Services
                     "Basket.NotFound",
                     $"Basket With Id {orderDTO.BasketId} Is Not Found");
 
+            ArgumentNullException.ThrowIfNullOrEmpty(basket.PaymnetIntentId);
+
+            var OrderRepo = unitOfWork.GetRepository<Order, int>();
+            var Spec = new OrderWithPaymentIntentIdSpecifications(basket.PaymnetIntentId);
+            var ExsistOrder = await OrderRepo.GetByIdAsync(Spec);
+            if (ExsistOrder is not not null) OrderRepo.Remove(ExsistOrder);
+
+
             List<OrderItem> orderItems = new();
 
             foreach (var item in basket.Items)
@@ -83,7 +91,9 @@ namespace E.Commerce.Services
                 DeliveryMethod = deliveryMethod,
                 SubTotal = subTotal,
                 Items = orderItems,
-                UserEmail = email
+                UserEmail = email,
+                PaymentIntentId = basket.PaymnetIntentId
+
             };
 
             await unitOfWork

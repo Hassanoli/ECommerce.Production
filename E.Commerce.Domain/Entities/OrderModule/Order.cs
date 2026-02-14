@@ -15,12 +15,15 @@ namespace E.Commerce.Domain.Entities.OrderModule
         public ICollection<OrderItem> Items { get; set; } = [];
         public decimal SubTotal { get; set; }
 
+
+
         #endregion
 
         #region Business Logic
 
         public decimal GetTotal()
             => SubTotal + DeliveryMethod.Price;
+        public string PaymentIntentId { get; set; } = default!;
 
         #endregion
     }

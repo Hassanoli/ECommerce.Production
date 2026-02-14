@@ -7,5 +7,15 @@ using System.Threading.Tasks;
 
 namespace E.Commerce.Shared.DTOs.BaasketDTOs
 {
-  public record BasketDTO(string Id , ICollection<BasketItemDTO> Items);
+    public record BasketDTO(
+     string Id = "",
+     ICollection<BasketItemDTO>? Items = null,
+     string? ClientSecret = null,
+     string? PaymentIntentId = null,
+     int? DeliveryMethodId = null,
+     decimal? ShippingPrice = null
+ )
+    {
+        public ICollection<BasketItemDTO> Items { get; init; } = Items ?? new List<BasketItemDTO>();
+    }
 }
