@@ -16,6 +16,11 @@ namespace E.Commerce.Persistence.Data.Configurations
             builder.Property(X => X.SubTotal)
                 .HasPrecision(8, 2);
 
+            builder.Property(x => x.PaymentIntentId)
+                       .IsRequired()
+                       .HasMaxLength(200);
+
+
             builder.OwnsOne(X => X.Address, OEntity =>
             {
                 OEntity.Property(X => X.FirstName).HasMaxLength(50);

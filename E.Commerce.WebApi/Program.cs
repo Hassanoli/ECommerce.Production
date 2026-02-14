@@ -121,6 +121,7 @@ namespace E.Commerce.WebApi
 
             builder.Services.AddScoped<ICahceRepository, CahceRepository>();
             builder.Services.AddScoped<ICacheService, CacheService>();
+            builder.Services.AddScoped<IPaymentServices, PaymentServices>();
             #endregion
 
             #region Validation Factory

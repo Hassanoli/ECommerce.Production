@@ -59,12 +59,5 @@ namespace E.Commerce.Services.Specifications
         }
 
         #endregion
-
-
-
-
-
-
-
     }
 }

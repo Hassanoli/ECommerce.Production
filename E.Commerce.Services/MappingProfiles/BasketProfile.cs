@@ -2,11 +2,6 @@
 using E.Commerce.Domain.Entities.BasketModule;
 using E.Commerce.Shared.DTOs.BaasketDTOs;
 using E.Commerce.Shared.DTOs.BasketDTOs;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace E.Commerce.Services.MappingProfiles
 {
@@ -14,9 +9,21 @@ namespace E.Commerce.Services.MappingProfiles
     {
         public BasketProfile()
         {
-            CreateMap<BasketDTO , CustomerBasket>().ReverseMap();
-            CreateMap<BasketItem , BasketItemDTO>().ReverseMap();
+            CreateMap<BasketItem, BasketItemDTO>().ReverseMap();
 
+           
+            CreateMap<BasketDTO, CustomerBasket>()
+                .ForMember(d => d.clientSecert, o => o.MapFrom(s => s.ClientSecret))
+                .ForMember(d => d.PaymnetIntentId, o => o.MapFrom(s => s.PaymentIntentId));
+
+            
+            CreateMap<CustomerBasket, BasketDTO>()
+                .ForCtorParam(nameof(BasketDTO.ClientSecret),
+                    o => o.MapFrom(s => s.clientSecert))
+                .ForCtorParam(nameof(BasketDTO.PaymentIntentId),
+                    o => o.MapFrom(s => s.PaymnetIntentId))
+                .ForCtorParam(nameof(BasketDTO.Items),
+                    o => o.MapFrom(s => s.Items));
         }
     }
 }
