@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -29,7 +29,7 @@ namespace E.Commerce.Shared.CommonResult
         }
         public static Error Validation(string code = "Genral.Validation", string description = "Validation Error Has Occured")
         {
-            return new Error(code, description, ErrorType.Failure);
+            return new Error(code, description, ErrorType.Validation);
         }
         public static Error NotFound(string code = "Genral.NotFound", string description = "Requested Resource Not Found")
         {

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using E.Commerce.Domain.Contracts;
 using E.Commerce.Domain.Entities.OrderModule;
 using E.Commerce.Domain.Entities.ProductModule;
@@ -6,6 +6,7 @@ using E.Commerce.Services.Abstraction;
 using E.Commerce.Services.Specifications;
 using E.Commerce.Shared.CommonResult;
 using E.Commerce.Shared.DTOs.OrderDTOs;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -50,12 +51,17 @@ namespace E.Commerce.Services
                     "Basket.NotFound",
                     $"Basket With Id {orderDTO.BasketId} Is Not Found");
 
-            ArgumentNullException.ThrowIfNullOrEmpty(basket.PaymnetIntentId);
+            var paymentIntentId = basket.PaymnetIntentId ?? Guid.NewGuid().ToString();
 
-            var OrderRepo = unitOfWork.GetRepository<Order, int>();
-            var Spec = new OrderWithPaymentIntentIdSpecifications(basket.PaymnetIntentId);
-            var ExsistOrder = await OrderRepo.GetByIdAsync(Spec);
-            if (ExsistOrder is not not null) OrderRepo.Remove(ExsistOrder);
+            var orderRepo = unitOfWork.GetRepository<Order, int>();
+
+            if (!string.IsNullOrEmpty(basket.PaymnetIntentId))
+            {
+                var spec = new OrderWithPaymentIntentIdSpecifications(basket.PaymnetIntentId);
+                var existingOrder = await orderRepo.GetByIdAsync(spec);
+                if (existingOrder is not null)
+                    orderRepo.Remove(existingOrder);
+            }
 
 
             List<OrderItem> orderItems = new();
@@ -83,6 +89,10 @@ namespace E.Commerce.Services
                     "DeliveryMethod.NotFound",
                     $"DeliveryMethod With Id {orderDTO.DeliveryMethodId} Is Not Found");
 
+            basket.DeliveryMethodId = orderDTO.DeliveryMethodId;
+            basket.ShippingPrice = deliveryMethod.Price;
+            await basketRepository.CreateOrUpdateBasketAsync(basket);
+
             var subTotal = orderItems.Sum(i => i.Price * i.Quantity);
 
             var order = new Order
@@ -92,13 +102,10 @@ namespace E.Commerce.Services
                 SubTotal = subTotal,
                 Items = orderItems,
                 UserEmail = email,
-                PaymentIntentId = basket.PaymnetIntentId
-
+                PaymentIntentId = paymentIntentId
             };
 
-            await unitOfWork
-                .GetRepository<Order, int>()
-                .AddAsync(order);
+            await orderRepo.AddAsync(order);
 
             var result = await unitOfWork.SaveChangesAsync() > 0;
             if (!result)

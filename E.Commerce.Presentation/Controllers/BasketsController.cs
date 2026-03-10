@@ -1,4 +1,4 @@
-﻿using E.Commerce.Services.Abstraction;
+using E.Commerce.Services.Abstraction;
 using E.Commerce.Shared.DTOs.BaasketDTOs;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -27,17 +27,37 @@ namespace E.Commerce.Presentation.Controllers
         }
         // Get : BaseUrl/api/Baskets
         [HttpPost]
-        public async Task<ActionResult<BasketDTO>> CreateOrUpdateBasket(BasketDTO basket)
+        public async Task<ActionResult<object>> CreateOrUpdateBasket(BasketDTO basket)
         {
-            var Basket = await _basketService.CreateOrUpdateBasketAsync(basket);
-            return Ok(Basket);
+            BasketDTO? existing = null;
+            try
+            {
+                existing = await _basketService.GetBasketAsync(basket.Id);
+            }
+            catch
+            {
+                existing = null;
+            }
+
+            var resultBasket = await _basketService.CreateOrUpdateBasketAsync(basket);
+            var isNew = existing is null;
+
+            return Ok(new
+            {
+                isNew,
+                basket = resultBasket
+            });
         }
 
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteBasket(string id)
         {
             var result = await _basketService.DeleteBasketAsync(id);
-            return Ok(result);
+
+            if (result)
+                return Ok(new { message = "Basket deleted successfully" });
+
+            return NotFound(new { message = "Failed to delete basket or basket not found" });
         }
     }
 }

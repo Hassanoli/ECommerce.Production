@@ -1,7 +1,8 @@
-﻿using E.Commerce.Services.Abstraction;
+using E.Commerce.Services.Abstraction;
 using E.Commerce.Shared.DTOs.IdentityDTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
 using System.Security.Claims;
 
 namespace E.Commerce.Presentation.Controllers
@@ -13,6 +14,33 @@ namespace E.Commerce.Presentation.Controllers
         #region Fields
 
         private readonly IAuthenticationService _authenticationService;
+
+        #endregion
+
+        #region Get All Users
+
+        [Authorize]
+        [HttpGet("Users")]
+        public async Task<ActionResult<IEnumerable<UserInfoDTO>>> GetAllUsers()
+        {
+            var result = await _authenticationService.GetAllUsersAsync();
+            return HandleResult(result);
+        }
+
+        #endregion
+
+        #region Delete User
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpDelete("Users")]
+        public async Task<IActionResult> DeleteUser([FromQuery] string email)
+        {
+            var result = await _authenticationService.DeleteUserByEmailAsync(email);
+
+            if (result.IsSuccess)
+                return Ok(new { message = "User Deleted Successfully" });
+
+            return HandleResult(result);
+        }
 
         #endregion
 
@@ -60,13 +88,14 @@ namespace E.Commerce.Presentation.Controllers
 
         [HttpGet("emailExists")]
         [AllowAnonymous]
-        public async Task<ActionResult<bool>> CheckEmail(
-            string email)
+        public async Task<IActionResult> CheckEmail(string email)
         {
-            var result =
-                await _authenticationService.CheckEmailAsync(email);
+            var exists = await _authenticationService.CheckEmailAsync(email);
 
-            return Ok(result);
+            if (exists)
+                return Ok(new { message = "Email already exists" });
+
+            return Ok(new { message = "Email is available" });
         }
 
         #endregion

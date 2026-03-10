@@ -1,4 +1,4 @@
-﻿using E.Commerce.Shared.CommonResult;
+using E.Commerce.Shared.CommonResult;
 using E.Commerce.Shared.DTOs.IdentityDTOs;
 using System;
 using System.Collections.Generic;
@@ -21,5 +21,9 @@ namespace E.Commerce.Services.Abstraction
         Task<bool> CheckEmailAsync(string Email);
 
         Task<Result<UserDTO>> GetUserByEmailAsync(string Email);
+
+        Task<Result<IEnumerable<UserInfoDTO>>> GetAllUsersAsync();
+
+        Task<Result> DeleteUserByEmailAsync(string email);
     }
 }

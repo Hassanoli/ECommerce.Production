@@ -1,10 +1,11 @@
-﻿using E.Commerce.Domain.Entities.IdentityModule;
+using E.Commerce.Domain.Entities.IdentityModule;
 using E.Commerce.Services.Abstraction;
 using E.Commerce.Shared.CommonResult;
 using E.Commerce.Shared.DTOs.IdentityDTOs;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -50,6 +51,41 @@ namespace E.Commerce.Services
             if (user == null)
                 return Error.NotFound("User.NotFound",$"No User With Email {email} was Found");
             return new UserDTO (user.Email!, user.DisplayName, await CreateTokenAsync(user));
+        }
+
+        public async Task<Result<IEnumerable<UserInfoDTO>>> GetAllUsersAsync()
+        {
+            var users = await _userManager.Users
+                .Select(u => new UserInfoDTO(
+                    u.Email!,
+                    u.DisplayName,
+                    u.UserName!,
+                    u.PhoneNumber))
+                .ToListAsync();
+
+            return users;
+        }
+
+        public async Task<Result> DeleteUserByEmailAsync(string email)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user is null)
+                return Result.Fail(
+                    Error.NotFound("User.NotFound", $"No User With Email {email} was Found")
+                );
+
+            var identityResult = await _userManager.DeleteAsync(user);
+
+            if (!identityResult.Succeeded)
+            {
+                var errors = identityResult.Errors
+                    .Select(e => Error.Validation(e.Code, e.Description))
+                    .ToList();
+
+                return Result.Fail(errors);
+            }
+
+            return Result.Ok();
         }
 
         #endregion

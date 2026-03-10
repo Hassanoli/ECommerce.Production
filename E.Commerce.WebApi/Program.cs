@@ -52,9 +52,12 @@ namespace E.Commerce.WebApi
             #endregion
 
             #region Identity Core
-            builder.Services.AddIdentityCore<ApplicationUser>()
-                .AddRoles<IdentityRole>()
-                .AddEntityFrameworkStores<StoreIdentityDbContext>();
+            builder.Services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+            })
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<StoreIdentityDbContext>();
             #endregion
 
             #region JWT Authentication (? ONE TIME ONLY)

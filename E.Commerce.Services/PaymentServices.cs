@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using E.Commerce.Domain.Contracts;
 using E.Commerce.Domain.Entities.BasketModule;
 using E.Commerce.Domain.Entities.OrderModule;
@@ -63,52 +63,76 @@ namespace E.Commerce.Services
 
             #region Get Delivery Method
 
-            var DeliveryMethod = await unitOfWork
-                .GetRepository<DeliveryMethod, int>()
-                .GetByIdAsync(Basket.DeliveryMethodId.Value)
-                ?? throw new DeliveryMethodNotFoundException(Basket.DeliveryMethodId.Value);
+            decimal shippingPrice = 0m;
+            var deliveryMethodRepo = unitOfWork.GetRepository<DeliveryMethod, int>();
 
-            Basket.ShippingPrice = DeliveryMethod.Price;
+            DeliveryMethod? deliveryMethod = null;
+            if (Basket.DeliveryMethodId.HasValue)
+            {
+                deliveryMethod = await deliveryMethodRepo
+                    .GetByIdAsync(Basket.DeliveryMethodId.Value)
+                    ?? throw new DeliveryMethodNotFoundException(Basket.DeliveryMethodId.Value);
+
+                shippingPrice = deliveryMethod.Price;
+            }
+
+            Basket.ShippingPrice = shippingPrice;
 
             #endregion
 
 
             #region Calculate Basket Amount
 
-            var BasketAmount =
+            var basketAmount =
                 (long)(Basket.Items.Sum(item => item.Quantity * item.Price)
-                + DeliveryMethod.Price) * 100;
+                + shippingPrice) * 100;
 
             #endregion
 
 
             #region Create Or Update PaymentIntent
 
-            var PaymentServices = new PaymentIntentService();
+            var paymentIntentService = new PaymentIntentService();
 
-            // Create Intent 
             if (Basket.PaymnetIntentId is null)
             {
-                var Options = new PaymentIntentCreateOptions()
+                var options = new PaymentIntentCreateOptions()
                 {
-                    Amount = BasketAmount,
+                    Amount = basketAmount,
                     Currency = "USD",
                     PaymentMethodTypes = ["card"]
                 };
 
-                var PaymnetIntent = await PaymentServices.CreateAsync(Options);
+                var paymentIntent = await paymentIntentService.CreateAsync(options);
 
-                Basket.PaymnetIntentId = PaymnetIntent.Id;
-                Basket.clientSecert = PaymnetIntent.ClientSecret;
+                Basket.PaymnetIntentId = paymentIntent.Id;
+                Basket.clientSecert = paymentIntent.ClientSecret;
             }
             else
             {
-                var Options = new PaymentIntentUpdateOptions()
+                var options = new PaymentIntentUpdateOptions()
                 {
-                    Amount = BasketAmount
+                    Amount = basketAmount
                 };
 
-                await PaymentServices.UpdateAsync(Basket.PaymnetIntentId, Options);
+                try
+                {
+                    await paymentIntentService.UpdateAsync(Basket.PaymnetIntentId, options);
+                }
+                catch (StripeException ex) when (ex.Message.Contains("No such payment_intent"))
+                {
+                    var createOptions = new PaymentIntentCreateOptions()
+                    {
+                        Amount = basketAmount,
+                        Currency = "USD",
+                        PaymentMethodTypes = ["card"]
+                    };
+
+                    var paymentIntent = await paymentIntentService.CreateAsync(createOptions);
+
+                    Basket.PaymnetIntentId = paymentIntent.Id;
+                    Basket.clientSecert = paymentIntent.ClientSecret;
+                }
             }
 
             #endregion
